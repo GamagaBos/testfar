@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bouncing Square with Counter</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: black;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        #canvas {
+            border: 2px solid white;
+        }
+        #farmText {
+            position: absolute;
+            color: white;
+            font-size: 48px;
+            font-family: Arial, sans-serif;
+            display: none;
+            pointer-events: none;
+        }
+        #counter {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 24px;
+            font-family: Arial, sans-serif;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <div id="farmText">FARM!</div>
+    <div id="counter">Hits: 0</div>
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const farmText = document.getElementById('farmText');
+        const counter = document.getElementById('counter');
+
+        canvas.width = window.innerWidth - 20;
+        canvas.height = window.innerHeight - 20;
+
+        let cornerHits = 0;
+
+        const square = {
+            x: canvas.width / 2,        // Start at canvas center
+            y: canvas.height / 2,       // Start at canvas center
+            width: 100,                 // Width of the square
+            height: 100,                // Height of the square
+            dx: -1.5 * (canvas.width / canvas.height), // Diagonal movement adjusted to canvas aspect ratio
+            dy: -1.5,                     // Move toward top-left corner
+            image: null
+        };
+
+        const img = new Image();
+        img.src = 'alon.png';
+        img.onload = () => {
+            square.image = img;
+        };
+        img.onerror = () => {
+            console.error('Failed to load image. Using fallback square.');
+        };
+
+        function drawSquare() {
+            if (square.image) {
+                ctx.drawImage(square.image, square.x - square.width / 2, square.y - square.height / 2, square.width, square.height);
+            } else {
+                ctx.beginPath();
+                ctx.rect(square.x - square.width / 2, square.y - square.height / 2, square.width, square.height);
+                ctx.fillStyle = 'green';
+                ctx.fill();
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 6;
+                ctx.stroke();
+                ctx.closePath();
+            }
+        }
+
+        function showFarmText(x, y) {
+            farmText.style.left = x + 'px';
+            farmText.style.top = y + 'px';
+            farmText.style.display = 'block';
+            cornerHits++;
+            counter.innerHTML = `Hits: ${cornerHits}`;
+            setTimeout(() => {
+                farmText.style.display = 'none';
+            }, 500);
+        }
+
+        function updateSquare() {
+            square.x += square.dx;
+            square.y += square.dy;
+
+            let hitCorner = false;
+            let cornerX, cornerY;
+
+            // Check for collision with canvas edges
+            if (square.x + square.width / 2 > canvas.width) {
+                square.dx = -Math.abs(square.dx); // Ensure movement toward left after hitting right
+                square.x = canvas.width - square.width / 2;
+            } else if (square.x - square.width / 2 < 0) {
+                square.dx = Math.abs(square.dx);  // Ensure movement toward right after hitting left
+                square.x = square.width / 2;
+            }
+
+            if (square.y + square.height / 2 > canvas.height) {
+                square.dy = -Math.abs(square.dy); // Ensure movement toward top after hitting bottom
+                square.y = canvas.height - square.height / 2;
+            } else if (square.y - square.height / 2 < 0) {
+                square.dy = Math.abs(square.dy);  // Ensure movement toward bottom after hitting top
+                square.y = square.height / 2;
+            }
+
+            // Check for corner hits
+            const halfSize = Math.min(square.width, square.height) / 2;
+            if (square.x - halfSize <= 0 && square.y - halfSize <= 0) {
+                hitCorner = true;
+                cornerX = 0;
+                cornerY = 0;
+            } else if (square.x + halfSize >= canvas.width && square.y - halfSize <= 0) {
+                hitCorner = true;
+                cornerX = canvas.width;
+                cornerY = 0;
+            } else if (square.x - halfSize <= 0 && square.y + halfSize >= canvas.height) {
+                hitCorner = true;
+                cornerX = 0;
+                cornerY = canvas.height;
+            } else if (square.x + halfSize >= canvas.width && square.y + halfSize >= canvas.height) {
+                hitCorner = true;
+                cornerX = canvas.width;
+                cornerY = canvas.height;
+            }
+
+            if (hitCorner) {
+                showFarmText(cornerX, cornerY);
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawSquare();
+            updateSquare();
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth - 20;
+            canvas.height = window.innerHeight - 20;
+            square.x = Math.min(square.x, canvas.width - square.width / 2);
+            square.y = Math.min(square.y, canvas.height - square.height / 2);
+            // Adjust dx to maintain diagonal trajectory
+            square.dx = Math.abs(square.dx) * (square.dx > 0 ? 1 : -1) * (canvas.width / canvas.height);
+            square.dy = Math.abs(square.dy) * (square.dy > 0 ? 1 : -1);
+        });
+
+        animate();
+    </script>
+</body>
+</html>
